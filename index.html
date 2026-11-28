@@ -107,7 +107,9 @@ const cctx = cropCv.getContext("2d", {willReadFrequently:true});
 
 let worker = null, stream = null, wake = null;
 let running = false;
-let prevSmall = null, pending = "", lastText = "", confirming = false;
+let prevSmall = null, pending = "", lastText = "", confirming = false, lastOcrAt = 0;
+const speakQ = [];
+let speakBusy = false;
 const chars = loadChars();
 
 /* ---------- настройки и рамка ---------- */
@@ -282,6 +284,42 @@ $("addName").addEventListener("click", () => {
 $("testDefault").addEventListener("click", () =>
   say("Привет, это проверка голоса.", $("voice").value, +$("pitch").value, +$("rate").value));
 
+/* очередь: реплики не обрывают друг друга, лишние старые отбрасываются */
+function enqueue(line, voiceURI, pitch, rate){
+  speakQ.push({line, voiceURI, pitch, rate});
+  while (speakQ.length > 2) speakQ.shift();
+  pump();
+}
+function pump(){
+  if (speakBusy || !speakQ.length) return;
+  const it = speakQ.shift();
+  speakBusy = true;
+  const rate = Math.min(2, it.rate * (speakQ.length ? 1.25 : 1));   // отстаём - говорим чуть быстрее
+  const u = new SpeechSynthesisUtterance(it.line);
+  u.lang = "ru-RU"; u.rate = rate; u.pitch = it.pitch;
+  const v = voiceByURI(it.voiceURI) || ruVoices()[0];
+  if (v) u.voice = v;
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true; clearTimeout(guard);
+    speakBusy = false;
+    if (running) setStatus("Слушаю субтитры. Держите телефон неподвижно.");
+    pump();
+  };
+  // Safari иногда не присылает onend - страховка по времени
+  const guard = setTimeout(() => { speechSynthesis.cancel(); finish(); },
+                           Math.max(4000, it.line.length * 130 / rate + 2500));
+  u.onstart = () => setStatus("Озвучка: говорю (" + (v ? v.name : "голос по умолчанию") + ")");
+  u.onend = finish;
+  u.onerror = e => {
+    if (e.error !== "interrupted" && e.error !== "canceled") setStatus("Озвучка: ошибка (" + e.error + ")");
+    finish();
+  };
+  speechSynthesis.resume();
+  speechSynthesis.speak(u);
+}
+
 const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}):\s*(.+)$/;
 const NAME_ONLY_RE = /^[А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}:\s*$/;
 function speak(text){
@@ -289,9 +327,9 @@ function speak(text){
   const m = text.match(SPEAKER_RE);
   if (m && m[1].length <= 30){                    // имя говорящего не озвучивается
     const s = charSettings(m[1]);
-    say(m[2], s.voice, s.pitch, s.rate);
+    enqueue(m[2], s.voice, s.pitch, s.rate);
   } else {
-    say(text, $("voice").value, +$("pitch").value, +$("rate").value);
+    enqueue(text, $("voice").value, +$("pitch").value, +$("rate").value);
   }
 }
 
@@ -334,15 +372,17 @@ async function tick(){
   // быстрая проверка: изменилась ли картинка в рамке
   sctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 16);
   const d = sctx.getImageData(0, 0, 64, 16).data;
-  if (prevSmall && !confirming){
+  const stale = performance.now() - lastOcrAt > 1500;     // не реже раза в 1,5 с читаем кадр заново
+  if (prevSmall && !confirming && !stale){
     let diff = 0;
     for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - prevSmall[i]);
-    if (diff / (d.length / 4) < 3) return;
+    if (diff / (d.length / 4) < 2) return;
   }
   prevSmall = d;
+  lastOcrAt = performance.now();
 
   // подготовка кадра: оставляем только яркий (или только тёмный) текст, делаем его чёрным на белом
-  const scale = Math.min(1, 1400 / sw);
+  const scale = Math.min(1, 1000 / sw);
   const cw = Math.round(sw * scale), ch = Math.round(sh * scale);
   cropCv.width = cw; cropCv.height = ch;
   cctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
@@ -367,12 +407,14 @@ async function tick(){
   const text = cleanText(data.text || "");
   $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%)";
 
-  if (cyrCount(text) < 3 || data.confidence < 55){
+  if (cyrCount(text) < 3 || data.confidence < 50){
     pending = ""; lastText = ""; confirming = false;   // субтитр пропал: следующий читаем заново
     return;
   }
-  if (sim(text, pending) > 0.85){                 // текст стабилен два чтения подряд
+  const confirmed = sim(text, pending) > 0.85;    // тот же текст два чтения подряд
+  if (confirmed || data.confidence >= 85){        // очень уверенное чтение озвучиваем сразу
     confirming = false;
+    pending = text;
     if (sim(text, lastText) < 0.85){
       lastText = text;
       $("outText").textContent = text;
@@ -387,7 +429,7 @@ async function tick(){
 async function loop(){
   while (running){
     try { await tick(); } catch (e) { console.error(e); }
-    await sleep(300);
+    await sleep(120);
   }
 }
 
@@ -424,6 +466,7 @@ async function start(){
 
 async function stop(){
   running = false;
+  speakQ.length = 0; speakBusy = false;
   speechSynthesis.cancel();
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (worker){ await worker.terminate(); worker = null; }
