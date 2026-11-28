@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Озвучка субтитров</title>
+<style>
+  :root{
+    --bg:#0e1a24; --panel:#16293a; --line:#2a4156;
+    --text:#eaf2f6; --muted:#9bb2c2; --accent:#ffb020; --accent-ink:#1b1200;
+    color-scheme: dark;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
+  body{padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
+  h1{font-size:20px;margin:14px 0 4px;font-weight:650}
+  p.lead{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--line)}
+  video{width:100%;height:100%;object-fit:cover;display:block}
+  .frame{position:absolute;left:4%;right:4%;border:2px solid var(--accent);border-radius:6px;pointer-events:none;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+  label{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin:8px 0 2px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+  .check{display:flex;align-items:center;gap:10px;margin:10px 0 0;color:var(--text);font-size:15px}
+  button{width:100%;padding:15px;border:0;border-radius:12px;font-size:18px;font-weight:650;
+    background:var(--accent);color:var(--accent-ink);margin-top:12px}
+  button.stop{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  #status{margin:10px 2px 0;font-size:14px;color:var(--muted);min-height:20px}
+  #out{margin-top:10px;padding:14px;border-radius:12px;background:#000;font-size:21px;line-height:1.35;min-height:72px;
+    border-left:4px solid var(--accent)}
+  #out small{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
+  button.mini{width:auto;padding:8px 12px;font-size:14px;font-weight:600;margin:0 0 0 8px;
+    background:var(--bg);color:var(--text);border:1px solid var(--line)}
+  button.wide{width:100%;margin:10px 0 0}
+  .hint{margin:4px 0 8px;color:var(--muted);font-size:14px}
+  .char{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
+  .charHead{display:flex;align-items:center;justify-content:space-between}
+  .charHead b{font-size:17px;margin-right:auto}
+  .char select{margin-top:8px}
+  .addrow{display:flex;gap:8px;margin-top:12px}
+  .addrow input{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+</style>
+</head>
+<body>
+  <h1>Озвучка субтитров</h1>
+  <p class="lead">Поставьте телефон напротив телевизора так, чтобы субтитры были внутри жёлтой рамки.</p>
+
+  <div class="cam">
+    <video id="video" playsinline muted></video>
+    <div class="frame" id="frame"></div>
+  </div>
+
+  <div id="status">Нажмите «Начать», чтобы включить камеру.</div>
+  <div id="out"><small>Последний субтитр</small><span id="outText">—</span></div>
+
+  <button id="toggle">Начать</button>
+
+  <div class="panel">
+    <label><span>Рамка: расстояние от верха</span><span id="topVal"></span></label>
+    <input id="top" type="range" min="40" max="95" value="78">
+    <label><span>Рамка: высота</span><span id="heightVal"></span></label>
+    <input id="height" type="range" min="5" max="35" value="18">
+    <label><span>Скорость речи</span><span id="rateVal"></span></label>
+    <input id="rate" type="range" min="0.8" max="1.6" step="0.05" value="1.1">
+    <label><span>Голос по умолчанию</span></label>
+    <select id="voice"></select>
+    <label><span>Высота голоса</span><span id="pitchVal"></span></label>
+    <input id="pitch" type="range" min="0.5" max="1.8" step="0.05" value="1">
+    <button class="mini wide" id="testDefault" type="button">Проверить голос</button>
+    <label class="check"><input id="invert" type="checkbox" checked> Светлый текст на тёмном фоне (инвертировать)</label>
+  </div>
+
+  <div class="panel">
+    <b>Голоса персонажей</b>
+    <p class="hint">Если субтитр начинается с имени и двоеточия, имя появится здесь само. Имена можно добавить и заранее.</p>
+    <div id="chars"></div>
+    <div class="addrow">
+      <input id="newName" placeholder="Имя персонажа" autocomplete="off">
+      <button class="mini" id="addName" type="button">Добавить</button>
+    </div>
+  </div>
+
+<canvas id="work" hidden></canvas>
+<canvas id="small" width="64" height="16" hidden></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const video = $("video"), work = $("work"), small = $("small");
+const wctx = work.getContext("2d", {willReadFrequently:true});
+const sctx = small.getContext("2d", {willReadFrequently:true});
+
+let worker = null, stream = null, wake = null;
+let running = false;
+let prevSmall = null, pending = "", lastText = "";
+const chars = loadChars();
+
+/* ---------- настройки и рамка ---------- */
+const STORE_DEF = "subtitle-default-v1";
+const STORE_CHARS = "subtitle-voices-v1";
+function loadDef(){ try { return JSON.parse(localStorage.getItem(STORE_DEF)) || {}; } catch (e) { return {}; } }
+function saveDef(){
+  try {
+    localStorage.setItem(STORE_DEF, JSON.stringify({
+      rate:$("rate").value, pitch:$("pitch").value, voice:$("voice").value,
+      top:$("top").value, height:$("height").value
+    }));
+  } catch (e) {}
+}
+function loadChars(){ try { return JSON.parse(localStorage.getItem(STORE_CHARS)) || {}; } catch (e) { return {}; } }
+function saveChars(){ try { localStorage.setItem(STORE_CHARS, JSON.stringify(chars)); } catch (e) {} }
+
+function updateUI(){
+  $("topVal").textContent = $("top").value + "%";
+  $("heightVal").textContent = $("height").value + "%";
+  $("rateVal").textContent = (+$("rate").value).toFixed(2) + "x";
+  $("pitchVal").textContent = (+$("pitch").value).toFixed(2);
+  $("frame").style.top = $("top").value + "%";
+  $("frame").style.height = $("height").value + "%";
+  saveDef();
+}
+{
+  const d = loadDef();
+  ["rate","pitch","top","height"].forEach(k => { if (d[k]) $(k).value = d[k]; });
+}
+["top","height","rate","pitch"].forEach(id => $(id).addEventListener("input", updateUI));
+$("voice").addEventListener("change", saveDef);
+updateUI();
+
+/* ---------- голоса ---------- */
+function ruVoices(){
+  return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("ru"));
+}
+function fillVoices(){
+  const list = ruVoices();
+  const sel = $("voice"), keep = sel.value;
+  sel.innerHTML = "";
+  list.forEach(v => {
+    const o = document.createElement("option");
+    o.value = v.voiceURI; o.textContent = v.name + (v.localService ? "" : " (онлайн)");
+    sel.appendChild(o);
+  });
+  const saved = loadDef().voice;
+  if (keep || saved) sel.value = keep || saved;
+  if (!list.length){
+    const o = document.createElement("option");
+    o.textContent = "Русские голоса не найдены"; sel.appendChild(o);
+  }
+  renderChars();
+}
+speechSynthesis.onvoiceschanged = fillVoices;
+fillVoices();
+
+function voiceByURI(uri){ return ruVoices().find(v => v.voiceURI === uri) || null; }
+
+function say(line, voiceURI, pitch, rate){
+  speechSynthesis.cancel();                       // новая реплика прерывает старую
+  const u = new SpeechSynthesisUtterance(line);
+  u.lang = "ru-RU";
+  u.rate = rate;
+  u.pitch = pitch;
+  const v = voiceByURI(voiceURI) || ruVoices()[0];
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- персонажи ---------- */
+function lev(a, b){
+  const m = a.length, n = b.length;
+  const d = Array.from({length:m+1}, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+function findName(name){                           // допускаем одну ошибку распознавания в имени
+  const low = name.toLowerCase();
+  return Object.keys(chars).find(k => k.toLowerCase() === low ||
+         (low.length >= 4 && lev(k.toLowerCase(), low) <= 1)) || null;
+}
+function charSettings(name){
+  const key = findName(name) || name;
+  if (!chars[key]){
+    const list = ruVoices();
+    const n = Object.keys(chars).length;
+    chars[key] = {
+      voice: list.length ? list[n % list.length].voiceURI : "",
+      pitch: [1.0, 0.8, 1.2, 0.9, 1.1, 0.7][n % 6],
+      rate: +$("rate").value
+    };
+    saveChars();
+    renderChars();
+  }
+  return chars[key];
+}
+
+function el(tag, props = {}, ...kids){
+  const e = document.createElement(tag);
+  Object.assign(e, props);
+  kids.forEach(k => e.append(k));
+  return e;
+}
+function voiceSelect(current, onChange){
+  const sel = el("select");
+  ruVoices().forEach(v => sel.append(el("option", {value:v.voiceURI, textContent:v.name})));
+  if (current) sel.value = current;
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+function rangeRow(label, min, max, step, value, onChange){
+  const val = el("span", {textContent:(+value).toFixed(2)});
+  const input = el("input", {type:"range", min, max, step, value});
+  input.addEventListener("input", () => { val.textContent = (+input.value).toFixed(2); onChange(+input.value); });
+  return el("div", {}, el("label", {}, el("span", {textContent:label}), val), input);
+}
+function renderChars(){
+  const box = $("chars");
+  box.replaceChildren();
+  Object.keys(chars).forEach(name => {
+    const s = chars[name];
+    const test = el("button", {className:"mini", type:"button", textContent:"Проверить"});
+    test.addEventListener("click", () => say("Привет, это проверка голоса.", s.voice, s.pitch, s.rate));
+    const del = el("button", {className:"mini", type:"button", textContent:"Удалить"});
+    del.addEventListener("click", () => { delete chars[name]; saveChars(); renderChars(); });
+    box.append(el("div", {className:"char"},
+      el("div", {className:"charHead"}, el("b", {textContent:name}), test, del),
+      voiceSelect(s.voice, v => { s.voice = v; saveChars(); }),
+      rangeRow("Высота голоса", 0.5, 1.8, 0.05, s.pitch, v => { s.pitch = v; saveChars(); }),
+      rangeRow("Скорость", 0.8, 1.6, 0.05, s.rate, v => { s.rate = v; saveChars(); })
+    ));
+  });
+}
+$("addName").addEventListener("click", () => {
+  const n = $("newName").value.trim();
+  if (n){ charSettings(n); $("newName").value = ""; }
+});
+$("testDefault").addEventListener("click", () =>
+  say("Привет, это проверка голоса.", $("voice").value, +$("pitch").value, +$("rate").value));
+
+const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]{1,15}):\s*(.+)$/;
+function speak(text){
+  const m = text.match(SPEAKER_RE);
+  if (m){
+    const s = charSettings(m[1]);
+    say(m[2], s.voice, s.pitch, s.rate);
+  } else {
+    say(text, $("voice").value, +$("pitch").value, +$("rate").value);
+  }
+}
+
+/* ---------- вспомогательное ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function bigrams(s){ const a = []; for (let i = 0; i < s.length - 1; i++) a.push(s.slice(i, i+2)); return a; }
+function sim(a, b){                                // похожесть строк 0..1 (коэффициент Сёренсена)
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  const A = bigrams(a), B = bigrams(b);
+  if (!A.length || !B.length) return 0;
+  const cnt = new Map(); A.forEach(x => cnt.set(x, (cnt.get(x) || 0) + 1));
+  let hit = 0;
+  B.forEach(x => { const c = cnt.get(x) || 0; if (c > 0){ hit++; cnt.set(x, c - 1); } });
+  return 2 * hit / (A.length + B.length);
+}
+function setStatus(t){ $("status").textContent = t; }
+
+/* ---------- распознавание ---------- */
+function cleanText(t){
+  return t.replace(/\s+/g, " ")
+          .replace(/[^\u0410-\u044F\u0401\u0451A-Za-z0-9 ,.!?:;«»—\-…()]/g, " ")
+          .replace(/\s+/g, " ").trim();
+}
+function cyrCount(t){ return (t.match(/[\u0410-\u044F\u0401\u0451]/g) || []).length; }
+
+function prepareCrop(){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const sx = vw * 0.04, sw = vw * 0.92;
+  const sy = vh * (+$("top").value / 100), sh = vh * (+$("height").value / 100);
+  return {sx, sy, sw, sh};
+}
+
+async function tick(){
+  if (!video.videoWidth) return;
+  const {sx, sy, sw, sh} = prepareCrop();
+
+  // быстрая проверка: изменилась ли картинка в рамке
+  sctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 16);
+  const d = sctx.getImageData(0, 0, 64, 16).data;
+  if (prevSmall){
+    let diff = 0;
+    for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - prevSmall[i]);
+    if (diff / (d.length / 4) < 3) return;
+  }
+  prevSmall = d;
+
+  // подготовка кадра: серый, растяжение контраста, при необходимости инверсия
+  const scale = Math.min(1, 1400 / sw);
+  work.width = Math.round(sw * scale); work.height = Math.round(sh * scale);
+  wctx.drawImage(video, sx, sy, sw, sh, 0, 0, work.width, work.height);
+  const img = wctx.getImageData(0, 0, work.width, work.height);
+  const px = img.data;
+  let lo = 255, hi = 0;
+  for (let i = 0; i < px.length; i += 4){
+    const g = 0.299 * px[i] + 0.587 * px[i+1] + 0.114 * px[i+2];
+    px[i] = g; if (g < lo) lo = g; if (g > hi) hi = g;
+  }
+  const span = Math.max(hi - lo, 1), inv = $("invert").checked;
+  for (let i = 0; i < px.length; i += 4){
+    let g = (px[i] - lo) * 255 / span;
+    if (inv) g = 255 - g;
+    px[i] = px[i+1] = px[i+2] = g;
+  }
+  wctx.putImageData(img, 0, 0);
+
+  const {data} = await worker.recognize(work);
+  const text = cleanText(data.text || "");
+
+  if (cyrCount(text) < 3 || data.confidence < 50){
+    pending = ""; lastText = "";                  // субтитр пропал: следующий читаем заново
+    return;
+  }
+  if (sim(text, pending) > 0.9){                  // текст стабилен два кадра подряд
+    if (sim(text, lastText) < 0.85){
+      lastText = text;
+      $("outText").textContent = text;
+      speak(text);
+    }
+  } else {
+    pending = text;
+  }
+}
+
+async function loop(){
+  while (running){
+    try { await tick(); } catch (e) { console.error(e); }
+    await sleep(300);
+  }
+}
+
+/* ---------- запуск и остановка ---------- */
+async function start(){
+  $("toggle").disabled = true;
+  try{
+    setStatus("Включаю камеру…");
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}}, audio:false
+    });
+    video.srcObject = stream;
+    await video.play();
+
+    setStatus("Загружаю распознавание русского текста (один раз, около минуты)…");
+    worker = await Tesseract.createWorker("rus");
+    await worker.setParameters({tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK});
+
+    try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+
+    // нужен жест пользователя: пробная фраза «разблокирует» озвучку в Safari
+    speak("Озвучка включена");
+    running = true;
+    $("toggle").textContent = "Остановить";
+    $("toggle").classList.add("stop");
+    setStatus("Слушаю субтитры. Держите телефон неподвижно.");
+    loop();
+  } catch (e){
+    setStatus("Ошибка: " + (e.message || e) + ". Проверьте доступ к камере в настройках Safari.");
+  } finally {
+    $("toggle").disabled = false;
+  }
+}
+
+async function stop(){
+  running = false;
+  speechSynthesis.cancel();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (worker){ await worker.terminate(); worker = null; }
+  if (wake){ try { await wake.release(); } catch (e) {} wake = null; }
+  prevSmall = null; pending = ""; lastText = "";
+  $("toggle").textContent = "Начать";
+  $("toggle").classList.remove("stop");
+  setStatus("Остановлено.");
+}
+
+$("toggle").addEventListener("click", () => running ? stop() : start());
+</script>
+</body>
+</html>
