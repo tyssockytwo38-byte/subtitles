@@ -13,11 +13,11 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--text);
     font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
-  body{padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
+  body{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
   h1{font-size:20px;margin:14px 0 4px;font-weight:650}
   p.lead{margin:0 0 12px;color:var(--muted);font-size:14px}
   .cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--line)}
-  video{width:100%;height:100%;object-fit:cover;display:block}
+  video{width:100%;height:100%;object-fit:contain;display:block}
   .frame{position:absolute;left:4%;width:92%;border:2px solid var(--accent);border-radius:6px;pointer-events:none;
     box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
@@ -38,6 +38,7 @@
   button.mini{width:auto;padding:8px 12px;font-size:14px;font-weight:600;margin:0 0 0 8px;
     background:var(--bg);color:var(--text);border:1px solid var(--line)}
   button.wide{width:100%;margin:10px 0 0}
+  .src{margin:0 0 12px}
   .hint{margin:4px 0 8px;color:var(--muted);font-size:14px}
   .char{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
   .charHead{display:flex;align-items:center;justify-content:space-between}
@@ -49,14 +50,20 @@
 </head>
 <body>
   <h1>Озвучка субтитров</h1>
-  <p class="lead">Поставьте телефон напротив телевизора так, чтобы субтитры были внутри жёлтой рамки.</p>
+  <p class="lead" id="lead"></p>
+  <div class="src">
+    <select id="source" aria-label="Откуда брать картинку">
+      <option value="camera">Телефон: камера смотрит на телевизор</option>
+      <option value="screen">Ноутбук: экран (окно Remote Play)</option>
+    </select>
+  </div>
 
   <div class="cam">
     <video id="video" playsinline muted></video>
     <div class="frame" id="frame"></div>
   </div>
 
-  <div id="status">Нажмите «Начать», чтобы включить камеру.</div>
+  <div id="status">Выберите источник картинки и нажмите «Начать».</div>
   <div id="raw" class="hint"></div>
   <canvas id="work" hidden></canvas>
   <div id="out"><small>Последний субтитр</small><span id="outText">—</span></div>
@@ -121,7 +128,7 @@ function saveDef(){
     localStorage.setItem(STORE_DEF, JSON.stringify({
       rate:$("rate").value, pitch:$("pitch").value, voice:$("voice").value,
       top:$("top").value, height:$("height").value, thr:$("thr").value,
-      left:$("left").value, width:$("width").value
+      left:$("left").value, width:$("width").value, source:$("source").value
     }));
   } catch (e) {}
 }
@@ -154,9 +161,35 @@ function updateUI(){
 {
   const d = loadDef();
   ["rate","pitch","top","height","thr","left","width"].forEach(k => { if (d[k]) $(k).value = d[k]; });
+
+  // источник картинки: на телефоне камера, на ноутбуке экран (если браузер это умеет)
+  const canScreen = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+  const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+  if (!canScreen){
+    const o = $("source").querySelector('option[value="screen"]');
+    o.disabled = true; o.textContent = "Ноутбук: экран (в этом браузере недоступно)";
+  }
+  let src = d.source || ((mobile || !canScreen) ? "camera" : "screen");
+  if (src === "screen" && !canScreen) src = "camera";
+  $("source").value = src;
 }
 ["top","height","rate","pitch","thr","left","width"].forEach(id => $(id).addEventListener("input", updateUI));
 $("voice").addEventListener("change", saveDef);
+function updateLead(){
+  $("lead").textContent = $("source").value === "screen"
+    ? "Нажмите «Начать» и выберите окно Remote Play. Подгоните жёлтую рамку под субтитры."
+    : "Поставьте телефон напротив телевизора так, чтобы субтитры были внутри жёлтой рамки.";
+}
+$("source").addEventListener("change", () => { updateLead(); saveDef(); });
+const listening = () => $("source").value === "screen"
+  ? "Слушаю субтитры. Окно Remote Play должно быть видно."
+  : "Слушаю субтитры. Держите телефон неподвижно.";
+function fitCam(){                                // рамка на превью совпадает с кадром любого размера
+  if (video.videoWidth)
+    document.querySelector(".cam").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+}
+video.addEventListener("resize", fitCam);
+updateLead();
 updateUI();
 
 /* ---------- голоса ---------- */
@@ -194,7 +227,7 @@ function say(line, voiceURI, pitch, rate){
     const v = voiceByURI(voiceURI) || ruVoices()[0];
     if (v) u.voice = v;
     u.onstart = () => setStatus("Озвучка: говорю (" + (v ? v.name : "голос по умолчанию") + ")");
-    u.onend = () => { if (running) setStatus("Слушаю субтитры. Держите телефон неподвижно."); };
+    u.onend = () => { if (running) setStatus(listening()); };
     u.onerror = e => {
       if (e.error !== "interrupted" && e.error !== "canceled") setStatus("Озвучка: ошибка (" + e.error + ")");
     };
@@ -304,7 +337,7 @@ function pump(){
     if (done) return;
     done = true; clearTimeout(guard);
     speakBusy = false;
-    if (running) setStatus("Слушаю субтитры. Держите телефон неподвижно.");
+    if (running) setStatus(listening());
     pump();
   };
   // Safari иногда не присылает onend - страховка по времени
@@ -437,12 +470,19 @@ async function loop(){
 async function start(){
   $("toggle").disabled = true;
   try{
-    setStatus("Включаю камеру…");
-    stream = await navigator.mediaDevices.getUserMedia({
-      video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}}, audio:false
-    });
+    const useScreen = $("source").value === "screen";
+    $("source").disabled = true;
+    setStatus(useScreen ? "Выберите окно Remote Play в появившемся списке…" : "Включаю камеру…");
+    stream = useScreen
+      ? await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15}, audio:false})
+      : await navigator.mediaDevices.getUserMedia({
+          video:{facingMode:{ideal:"environment"}, width:{ideal:1920}, height:{ideal:1080}}, audio:false
+        });
     video.srcObject = stream;
     await video.play();
+    fitCam();
+    // если в браузере нажали «Остановить показ», выключаем и озвучку
+    stream.getVideoTracks()[0].addEventListener("ended", () => { if (running) stop(); });
 
     setStatus("Загружаю распознавание русского текста (один раз, около минуты)…");
     worker = await Tesseract.createWorker("rus");
@@ -455,10 +495,14 @@ async function start(){
     running = true;
     $("toggle").textContent = "Остановить";
     $("toggle").classList.add("stop");
-    setStatus("Слушаю субтитры. Держите телефон неподвижно.");
+    setStatus(listening());
     loop();
   } catch (e){
-    setStatus("Ошибка: " + (e.message || e) + ". Проверьте доступ к камере в настройках Safari.");
+    $("source").disabled = false;
+    const hint = $("source").value === "screen"
+      ? "Разрешите браузеру запись экрана (Системные настройки → Конфиденциальность и безопасность → Запись экрана) и попробуйте снова."
+      : "Проверьте доступ к камере в настройках Safari.";
+    setStatus("Ошибка: " + (e.message || e) + ". " + hint);
   } finally {
     $("toggle").disabled = false;
   }
@@ -469,6 +513,8 @@ async function stop(){
   speakQ.length = 0; speakBusy = false;
   speechSynthesis.cancel();
   if (stream) stream.getTracks().forEach(t => t.stop());
+  video.srcObject = null;
+  $("source").disabled = false;
   if (worker){ await worker.terminate(); worker = null; }
   if (wake){ try { await wake.release(); } catch (e) {} wake = null; }
   prevSmall = null; pending = ""; lastText = ""; confirming = false;
