@@ -3,49 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700&family=Unbounded:wght@600;700&display=swap&subset=cyrillic" rel="stylesheet">
 <title>Озвучка субтитров</title>
 <style>
-  :root{
-    --bg:#0e1a24; --panel:#16293a; --line:#2a4156;
-    --text:#eaf2f6; --muted:#9bb2c2; --accent:#ffb020; --accent-ink:#1b1200;
-    color-scheme: dark;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--text);
-    font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif}
-  body{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
-  h1{font-size:20px;margin:14px 0 4px;font-weight:650}
-  p.lead{margin:0 0 12px;color:var(--muted);font-size:14px}
-  .cam{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--line)}
-  video{width:100%;height:100%;object-fit:contain;display:block}
-  .frame{position:absolute;left:4%;width:92%;border:2px solid var(--accent);border-radius:6px;pointer-events:none;
-    box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
-  label{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin:8px 0 2px}
-  input[type=range]{width:100%;accent-color:var(--accent)}
-  select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
-  .check{display:flex;align-items:center;gap:10px;margin:10px 0 0;color:var(--text);font-size:15px}
-  button{width:100%;padding:15px;border:0;border-radius:12px;font-size:18px;font-weight:650;
-    background:var(--accent);color:var(--accent-ink);margin-top:12px}
-  button.stop{background:var(--panel);color:var(--text);border:1px solid var(--line)}
-  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
-  #status{margin:10px 2px 0;font-size:14px;color:var(--muted);min-height:20px}
-  #out{margin-top:10px;padding:14px;border-radius:12px;background:#000;font-size:21px;line-height:1.35;min-height:72px;
-    border-left:4px solid var(--accent)}
-  #out small{display:block;color:var(--muted);font-size:13px;margin-bottom:4px}
-  canvas#work{width:100%;height:auto;display:block;margin-top:8px;border-radius:8px;border:1px solid var(--line);background:#fff}
-  canvas#work[hidden]{display:none}
-  button.mini{width:auto;padding:8px 12px;font-size:14px;font-weight:600;margin:0 0 0 8px;
-    background:var(--bg);color:var(--text);border:1px solid var(--line)}
-  button.wide{width:100%;margin:10px 0 0}
-  .src{margin:0 0 12px}
-  .hint{margin:4px 0 8px;color:var(--muted);font-size:14px}
-  .char{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
-  .charHead{display:flex;align-items:center;justify-content:space-between}
-  .charHead b{font-size:17px;margin-right:auto}
-  .char select{margin-top:8px}
-  .addrow{display:flex;gap:8px;margin-top:12px}
-  .addrow input{flex:1;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:16px}
+:root{--bg:#090a13;--s1:#131526;--s2:#1b1e35;--line:#2a2e4d;--text:#f2f3fb;--muted:#8f95bd;--accent:#3df2b2;--accent2:#8b7bff;--danger:#ff5d7a;--ink:#04110c;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--text);font:16px/1.5 Onest,-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;background:var(--bg)}
+body{max-width:760px;margin:0 auto;padding:env(safe-area-inset-top,0px) 16px calc(env(safe-area-inset-bottom,0px) + 28px);
+  background:radial-gradient(900px 420px at 85% -5%,rgba(139,123,255,.22),transparent 60%),radial-gradient(700px 380px at -10% 8%,rgba(61,242,178,.14),transparent 55%) no-repeat,var(--bg)}
+h1{font:700 21px/1.2 Unbounded,Onest,sans-serif;letter-spacing:-.01em;margin:20px 0 4px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+p.lead{margin:0 0 14px;color:var(--muted);font-size:14px}
+.cam{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:16/9;border:1px solid var(--line);box-shadow:0 18px 50px -20px rgba(139,123,255,.45)}
+video{width:100%;height:100%;object-fit:contain;display:block}
+.frame{position:absolute;border:2px solid var(--accent);border-radius:8px;pointer-events:none;box-shadow:0 0 0 9999px rgba(5,6,14,.45),0 0 18px rgba(61,242,178,.5)}
+.panel{background:linear-gradient(180deg,var(--s2),var(--s1));border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:14px}
+label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:10px 0 2px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,.addrow input{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+.check{display:flex;align-items:center;gap:10px;margin:12px 0 0;color:var(--text);font-size:14px}
+button{width:100%;padding:15px;border:0;border-radius:14px;font:700 17px Onest,sans-serif;background:linear-gradient(90deg,var(--accent),#38c9ff);color:var(--ink);margin-top:14px;box-shadow:0 10px 28px -10px rgba(61,242,178,.65)}
+button.stop{background:transparent;color:var(--danger);border:1px solid var(--danger);box-shadow:none}
+button.mini{width:auto;padding:8px 13px;font-size:13px;font-weight:600;margin:0 0 0 8px;background:var(--s2);color:var(--text);border:1px solid var(--line);box-shadow:none}
+button.wide{width:100%;margin:12px 0 0}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#status{margin:12px 0 0;padding:8px 14px;border-radius:999px;background:var(--s1);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+#out{margin-top:12px;padding:16px 18px;border-radius:18px;background:#000;font-size:22px;line-height:1.35;min-height:76px;border:1px solid var(--line);border-left:4px solid var(--accent2)}
+#out small{display:block;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+canvas#work{width:100%;height:auto;display:block;margin-top:8px;border-radius:12px;border:1px solid var(--line);background:#fff}
+canvas#work[hidden]{display:none}
+.hint{margin:6px 0 10px;color:var(--muted);font-size:13px}
+.src{margin:0 0 14px}
+details summary{cursor:pointer;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+details[open] summary::after{content:"▴"}
+.badge{background:var(--accent2);color:#fff;border-radius:999px;font-size:12px;padding:1px 9px}
+.logbox{margin-top:12px;font-size:13px;color:var(--muted)}
+#log div{padding:4px 0;border-top:1px solid var(--line);word-break:break-word}
+.char{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:8px}
+.charHead{display:flex;align-items:center;justify-content:space-between}
+.charHead b{font-size:16px;margin-right:auto}
+.char select{margin-top:8px}
+.addrow{display:flex;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -67,6 +67,10 @@
   <div id="raw" class="hint"></div>
   <canvas id="work" hidden></canvas>
   <div id="out"><small>Последний субтитр</small><span id="outText">—</span></div>
+  <details class="logbox" open>
+    <summary>Журнал: что страница делала с репликами</summary>
+    <div id="log"></div>
+  </details>
 
   <button id="toggle">Начать</button>
 
@@ -100,15 +104,15 @@
     <label class="check"><input id="invert" type="checkbox" checked> Субтитры светлые (снимите галочку, если они тёмные)</label>
   </div>
 
-  <div class="panel">
-    <b>Голоса персонажей</b>
-    <p class="hint">Если субтитр начинается с имени и двоеточия, имя появится здесь само. Пол определяется по подписи («местный житель» мужской, «местная жительница» женский), его можно поправить вручную. Имена можно добавить и заранее.</p>
+  <details class="panel heroes">
+    <summary>Герои <span id="heroCount" class="badge">0</span></summary>
+    <p class="hint">Здесь сохраняются только персонажи с именами. «Местный житель», охрана, полиция и другие безымянные в список не попадают: их читает голос по полу. Имя сохраняется, когда встретилось второй раз.</p>
     <div id="chars"></div>
     <div class="addrow">
-      <input id="newName" placeholder="Имя персонажа" autocomplete="off">
+      <input id="newName" placeholder="Имя героя" autocomplete="off">
       <button class="mini" id="addName" type="button">Добавить</button>
     </div>
-  </div>
+  </details>
 
 <canvas id="small" width="64" height="16" hidden></canvas>
 
@@ -191,6 +195,7 @@ function updateUI(){
 $("voice").addEventListener("change", saveDef);
 $("voiceM").addEventListener("change", saveDef);
 $("voiceF").addEventListener("change", saveDef);
+["voice", "voiceM", "voiceF"].forEach(id => $(id).addEventListener("change", warmUp));
 $("skipCaps").addEventListener("change", saveDef);
 function updateLead(){
   $("lead").textContent = $("source").value === "screen"
@@ -325,29 +330,82 @@ function guessGender(name){                       // "m", "f" или "" если
 }
 /* ---------- конец блока пола ---------- */
 
-const PITCH_SETS = {m: [1.0, 0.85, 0.75, 0.9], f: [1.0, 1.15, 1.25, 1.1], "": [1.0]};
-function charSettings(name){
+const ROLE_WORDS = new Set([...FEM_WORDS, ...MASC_WORDS, "рыбак", "строитель", "рабочий", "байкер", "фермер", "курьер",
+  "механик", "врач", "доктор", "пилот", "пассажир", "пассажирка", "гид", "танцор", "танцовщица", "спортсмен", "тренер",
+  "бегун", "пловец", "прохожие", "охрана", "полиция", "толпа", "голос", "радио", "диктор", "репортер", "ведущий", "ведущая",
+  "все", "народ", "гости", "гость", "клиент", "клиентка", "работник", "работница", "солдат", "агент", "детектив", "шериф",
+  "офицер", "сержант", "заключенный", "заключенная", "заложник", "заложница", "бандит", "грабитель", "пьяница", "бездомный",
+  "бездомная", "нищий", "дилер", "хулиган", "подросток", "ребенок"]);
+function isProperName(label){                      // «Лусия» - имя, «Местный житель» и «Охранник» - нет
+  const words = label.split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > 3) return false;
+  if (!words.every(w => /^[А-ЯЁA-Z]/.test(w))) return false;
+  if (words.some(w => ROLE_WORDS.has(w.toLowerCase().replace(/ё/g, "е")))) return false;
+  if (words.length > 1 && /(ый|ий|ой|ая|яя)$/.test(words[0].toLowerCase())) return false;
+  return label.replace(/[^А-Яа-яЁёA-Za-z]/g, "").length >= 3;
+}
+function cleanHeroes(){                            // убираем из сохранённого всё, что не имя (старые «Местный житель» и т.п.)
+  const out = {};
+  Object.keys(chars).forEach(k => {
+    if (isProperName(k)) out[k] = {voice: chars[k].voice || "", gender: chars[k].gender === undefined ? guessGender(k) : chars[k].gender};
+  });
+  Object.keys(chars).forEach(k => delete chars[k]);
+  Object.assign(chars, out);
+  saveChars();
+}
+cleanHeroes();
+
+const nameSeen = {};
+function charSettings(name){                       // создаёт героя (вручную или после второй встречи)
   const key = findName(name) || name;
   if (!chars[key]){
-    const g = guessGender(key);
-    const n = Object.values(chars).filter(c => c.gender === g).length;
-    const set = PITCH_SETS[g];
-    chars[key] = {voice: "", gender: g, pitch: set[n % set.length], rate: +$("rate").value};
-    saveChars();
-    renderChars();
-  } else if (chars[key].gender === undefined){    // записи из прошлых версий: голос теперь выбирается по полу
-    chars[key].gender = guessGender(key);
-    chars[key].voice = "";
+    chars[key] = {voice: "", gender: guessGender(key)};
     saveChars();
     renderChars();
   }
   return chars[key];
 }
+function trackHero(label){
+  const key = findName(label);
+  if (key) return chars[key];
+  if (!isProperName(label)) return null;
+  nameSeen[label] = (nameSeen[label] || 0) + 1;
+  return nameSeen[label] >= 2 ? charSettings(label) : null;
+}
 function voiceForChar(s){
-  if (s.voice) return s.voice;                    // голос выбран вручную
+  if (s.voice) return s.voice;                     // голос выбран вручную
   if (s.gender === "m") return $("voiceM").value;
   if (s.gender === "f") return $("voiceF").value;
-  return $("voice").value;                        // нейтральный
+  return $("voice").value;                         // нейтральный
+}
+function voiceForLabel(label){
+  const hero = trackHero(label);
+  return hero ? voiceForChar(hero) : voiceForChar({gender: guessGender(label), voice: ""});
+}
+
+/* очистка текста перед озвучкой: без скобок, тире, двоеточий и одиночных букв («й» озвучивается как «и краткая») */
+function speechText(t){
+  const words = t
+    .replace(/[()\[\]{}«»"“”„]/g, " ")
+    .replace(/…/g, ".")
+    .replace(/(^|\s)[-—–]+(?=\S)/g, "$1")
+    .replace(/[:;]/g, ",")
+    .split(/\s+/)
+    .filter(w => {
+      const bare = w.replace(/[^А-Яа-яЁёA-Za-z0-9]/g, "");
+      if (!bare.length) return false;
+      return bare.length > 1 || /^[авикосуя0-9]$/i.test(bare);
+    });
+  return words.join(" ").replace(/\s+([,.!?])/g, "$1").trim();
+}
+function warmUp(){                                 // тихо «проговариваем» выбранные голоса, чтобы смена голоса не задерживала
+  [$("voice").value, $("voiceM").value, $("voiceF").value].filter((v, i, a) => v && a.indexOf(v) === i).forEach(uri => {
+    const u = new SpeechSynthesisUtterance("а");
+    u.lang = "ru-RU"; u.volume = 0;
+    const v = voiceByURI(uri);
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  });
 }
 
 function el(tag, props = {}, ...kids){
@@ -381,18 +439,17 @@ function rangeRow(label, min, max, step, value, onChange){
 function renderChars(){
   const box = $("chars");
   box.replaceChildren();
+  $("heroCount").textContent = Object.keys(chars).length;
   Object.keys(chars).forEach(name => {
     const s = chars[name];
     const test = el("button", {className:"mini", type:"button", textContent:"Проверить"});
-    test.addEventListener("click", () => say("Привет, это проверка голоса.", voiceForChar(s), s.pitch, s.rate));
+    test.addEventListener("click", () => say("Привет, это проверка голоса.", voiceForChar(s), +$("pitch").value, +$("rate").value));
     const del = el("button", {className:"mini", type:"button", textContent:"Удалить"});
     del.addEventListener("click", () => { delete chars[name]; saveChars(); renderChars(); });
     box.append(el("div", {className:"char"},
       el("div", {className:"charHead"}, el("b", {textContent:name}), test, del),
       genderSelect(s.gender, v => { s.gender = v; saveChars(); }),
-      voiceSelect(s.voice, v => { s.voice = v; saveChars(); }, "Голос по полу (авто)"),
-      rangeRow("Высота голоса", 0.5, 1.8, 0.05, s.pitch, v => { s.pitch = v; saveChars(); }),
-      rangeRow("Скорость", 0.8, 1.6, 0.05, s.rate, v => { s.rate = v; saveChars(); })
+      voiceSelect(s.voice, v => { s.voice = v; saveChars(); }, "Голос по полу (авто)")
     ));
   });
 }
@@ -408,14 +465,16 @@ $("testF").addEventListener("click", () => say("Привет, это женск�
 /* очередь: реплики не обрывают друг друга, лишние старые отбрасываются */
 function enqueue(line, voiceURI, pitch, rate){
   speakQ.push({line, voiceURI, pitch, rate});
-  while (speakQ.length > 2) speakQ.shift();
+  while (speakQ.length > 3){
+    logEvent("отброшено из очереди", speakQ.shift().line);
+  }
   pump();
 }
 function pump(){
   if (speakBusy || !speakQ.length) return;
   const it = speakQ.shift();
   speakBusy = true;
-  const rate = Math.min(2, it.rate * (speakQ.length ? 1.25 : 1));   // отстаём - говорим чуть быстрее
+  const rate = Math.min(2, it.rate);   // отстаём - говорим чуть быстрее
   const u = new SpeechSynthesisUtterance(it.line);
   u.lang = "ru-RU"; u.rate = rate; u.pitch = it.pitch;
   const v = voiceByURI(it.voiceURI) || ruVoices()[0];
@@ -429,9 +488,12 @@ function pump(){
     pump();
   };
   // Safari иногда не присылает onend - страховка по времени
-  const guard = setTimeout(() => { speechSynthesis.cancel(); finish(); },
+  const guard = setTimeout(() => { logEvent("озвучка зависла, сброс", it.line); speechSynthesis.cancel(); finish(); },
                            Math.max(4000, it.line.length * 130 / rate + 2500));
-  u.onstart = () => setStatus("Озвучка: говорю (" + (v ? v.name : "голос по умолчанию") + ")");
+  u.onstart = () => {
+    setStatus("Озвучка: говорю (" + (v ? v.name : "голос по умолчанию") + ")");
+    logEvent("озвучено (" + (v ? v.name : "голос по умолчанию") + ")", it.line);
+  };
   u.onend = finish;
   u.onerror = e => {
     if (e.error !== "interrupted" && e.error !== "canceled") setStatus("Озвучка: ошибка (" + e.error + ")");
@@ -444,14 +506,15 @@ function pump(){
 const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}):\s*(.+)$/;
 const NAME_ONLY_RE = /^[А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}:\s*$/;
 function speak(text){
-  if (NAME_ONLY_RE.test(text)) return;            // одно имя без реплики не читаем
+  if (NAME_ONLY_RE.test(text)) return;             // одно имя без реплики не читаем
   const m = text.match(SPEAKER_RE);
-  if (m && m[1].length <= 30){                    // имя говорящего не озвучивается
-    const s = charSettings(m[1]);
-    enqueue(m[2], voiceForChar(s), s.pitch, s.rate);
-  } else {
-    enqueue(text, $("voice").value, +$("pitch").value, +$("rate").value);
+  let voice = $("voice").value, line = text;
+  if (m && m[1].length <= 30){                     // имя говорящего не озвучивается
+    line = m[2];
+    voice = voiceForLabel(m[1]);
   }
+  line = speechText(line);
+  if (line.length >= 2) enqueue(line, voice, +$("pitch").value, +$("rate").value);
 }
 
 /* ---------- вспомогательное ---------- */
@@ -469,6 +532,39 @@ function sim(a, b){                                // похожесть стр�
 }
 function setStatus(t){ $("status").textContent = t; }
 
+let lastLogKey = "";
+function logEvent(kind, text){
+  const key = kind + "|" + text;
+  if (key === lastLogKey) return;                 // одинаковые записи подряд не повторяем
+  lastLogKey = key;
+  const box = $("log");
+  const row = document.createElement("div");
+  row.textContent = new Date().toLocaleTimeString("ru-RU") + " · " + kind + (text ? ": " + text.slice(0, 80) : "");
+  box.prepend(row);
+  while (box.children.length > 10) box.lastChild.remove();
+}
+
+/* Chrome сильно замедляет скрытые вкладки; почти неслышный звук этого не даёт (только в режиме ноутбука) */
+let keepCtx = null;
+function startKeepAlive(){
+  try {
+    keepCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = keepCtx.createOscillator(), gain = keepCtx.createGain();
+    gain.gain.value = 0.0005;
+    osc.connect(gain); gain.connect(keepCtx.destination); osc.start();
+  } catch (e) {}
+}
+function stopKeepAlive(){ try { if (keepCtx) keepCtx.close(); } catch (e) {} keepCtx = null; }
+document.addEventListener("visibilitychange", () => {
+  if (!running) return;
+  if (document.hidden){
+    setStatus("Вкладка скрыта: браузер замедляет работу. Держите окно страницы на виду.");
+    logEvent("вкладка скрыта, браузер замедляет страницу", "");
+  } else {
+    setStatus(listening());
+  }
+});
+
 /* ---------- распознавание ---------- */
 function cleanText(t){
   return t.replace(/\s+/g, " ")
@@ -476,10 +572,10 @@ function cleanText(t){
           .replace(/(^|\s)[:;.\-—]+(?=\s|$)/g, " ")       // одинокие знаки от пятен на картинке
           .replace(/\s+/g, " ").trim();
 }
-function spokenRecently(text){                    // та же реплика уже звучала в последние 8 секунд
+function spokenRecently(text){                    // почти такая же реплика уже звучала в последние 6 секунд
   const now = performance.now();
-  while (recent.length && now - recent[0].t > 8000) recent.shift();
-  return recent.some(r => sim(r.text, text) >= 0.8);
+  while (recent.length && now - recent[0].t > 6000) recent.shift();
+  return recent.some(r => sim(r.text, text) >= 0.9);
 }
 function remember(text){
   recent.push({text, t: performance.now()});
@@ -512,7 +608,7 @@ async function tick(){
   lastOcrAt = performance.now();
 
   // подготовка кадра: оставляем только яркий (или только тёмный) текст, делаем его чёрным на белом
-  const scale = Math.min(1, 1000 / sw);
+  const scale = Math.min(1, 800 / sw);
   const cw = Math.round(sw * scale), ch = Math.round(sh * scale);
   cropCv.width = cw; cropCv.height = ch;
   cctx.drawImage(video, sx, sy, sw, sh, 0, 0, cw, ch);
@@ -540,19 +636,21 @@ async function tick(){
   // подсказки игры («МАХИ ГИРЕЙ (24 КГ)») набраны заглавными, обычные субтитры нет
   if ($("skipCaps").checked && cyrCount(text) >= 3 && !/[а-яёa-z]/.test(text)){
     $("raw").textContent += " - похоже на подсказку игры, пропускаю";
+    logEvent("пропуск: ЗАГЛАВНЫЕ (подсказка игры)", text);
     return;
   }
   if (cyrCount(text) < 3 || data.confidence < 50){
     // одно неудачное чтение не считаем исчезновением субтитра: нужно три подряд
+    if (text.length >= 4) logEvent("пропуск: слабое чтение " + Math.round(data.confidence) + "%", text);
     if (++misses >= 3){ pending = ""; lastText = ""; confirming = false; }
     return;
   }
   misses = 0;
   const confirmed = sim(text, pending) > 0.85;    // тот же текст два чтения подряд
-  if (confirmed || data.confidence >= 85){        // очень уверенное чтение озвучиваем сразу
+  if (confirmed || data.confidence >= 75){        // очень уверенное чтение озвучиваем сразу
     confirming = false;
     pending = text;
-    if (sim(text, lastText) < 0.8 && !spokenRecently(text)){
+    if (sim(text, lastText) < 0.85 && !spokenRecently(text)){
       // если к уже озвученной реплике дописалась вторая строка, читаем только новое
       const ext = lastText.length >= 8 && text.toLowerCase().startsWith(lastText.toLowerCase());
       const toSay = ext ? text.slice(lastText.length).trim() : text;
@@ -560,6 +658,8 @@ async function tick(){
       remember(text);
       $("outText").textContent = text;
       if (toSay.length >= 2) speak(toSay);
+    } else {
+      logEvent("пропуск: повтор", text);
     }
   } else {
     pending = text;
@@ -570,7 +670,7 @@ async function tick(){
 async function loop(){
   while (running){
     try { await tick(); } catch (e) { console.error(e); }
-    await sleep(120);
+    await sleep(60);
   }
 }
 
@@ -598,7 +698,9 @@ async function start(){
 
     try { wake = await navigator.wakeLock.request("screen"); } catch (e) {}
 
+    if (useScreen) startKeepAlive();
     // нужен жест пользователя: пробная фраза «разблокирует» озвучку в Safari
+    warmUp();
     speak("Озвучка включена");
     running = true;
     $("toggle").textContent = "Остановить";
@@ -620,6 +722,7 @@ async function stop(){
   running = false;
   speakQ.length = 0; speakBusy = false;
   speechSynthesis.cancel();
+  stopKeepAlive();
   if (stream) stream.getTracks().forEach(t => t.stop());
   video.srcObject = null;
   $("source").disabled = false;
