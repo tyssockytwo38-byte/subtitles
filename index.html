@@ -191,6 +191,12 @@ function say(line, voiceURI, pitch, rate){
     u.pitch = pitch;
     const v = voiceByURI(voiceURI) || ruVoices()[0];
     if (v) u.voice = v;
+    u.onstart = () => setStatus("Озвучка: говорю (" + (v ? v.name : "голос по умолчанию") + ")");
+    u.onend = () => { if (running) setStatus("Слушаю субтитры. Держите телефон неподвижно."); };
+    u.onerror = e => {
+      if (e.error !== "interrupted" && e.error !== "canceled") setStatus("Озвучка: ошибка (" + e.error + ")");
+    };
+    speechSynthesis.resume();                     // Safari иногда залипает на паузе
     speechSynthesis.speak(u);
   };
   // новая реплика прерывает старую; в Safari speak() сразу после cancel() может не сработать
@@ -308,6 +314,7 @@ function setStatus(t){ $("status").textContent = t; }
 function cleanText(t){
   return t.replace(/\s+/g, " ")
           .replace(/[^\u0410-\u044F\u0401\u0451A-Za-z0-9 ,.!?:;«»—\-…()]/g, " ")
+          .replace(/(^|\s)[:;.\-—]+(?=\s|$)/g, " ")       // одинокие знаки от пятен на картинке
           .replace(/\s+/g, " ").trim();
 }
 function cyrCount(t){ return (t.match(/[\u0410-\u044F\u0401\u0451]/g) || []).length; }
