@@ -55,6 +55,7 @@
   </div>
 
   <div id="status">Нажмите «Начать», чтобы включить камеру.</div>
+  <div id="raw" class="hint"></div>
   <div id="out"><small>Последний субтитр</small><span id="outText">—</span></div>
 
   <button id="toggle">Начать</button>
@@ -96,7 +97,7 @@ const sctx = small.getContext("2d", {willReadFrequently:true});
 
 let worker = null, stream = null, wake = null;
 let running = false;
-let prevSmall = null, pending = "", lastText = "";
+let prevSmall = null, pending = "", lastText = "", confirming = false;
 const chars = loadChars();
 
 /* ---------- настройки и рамка ---------- */
@@ -158,14 +159,22 @@ fillVoices();
 function voiceByURI(uri){ return ruVoices().find(v => v.voiceURI === uri) || null; }
 
 function say(line, voiceURI, pitch, rate){
-  speechSynthesis.cancel();                       // новая реплика прерывает старую
-  const u = new SpeechSynthesisUtterance(line);
-  u.lang = "ru-RU";
-  u.rate = rate;
-  u.pitch = pitch;
-  const v = voiceByURI(voiceURI) || ruVoices()[0];
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
+  const run = () => {
+    const u = new SpeechSynthesisUtterance(line);
+    u.lang = "ru-RU";
+    u.rate = rate;
+    u.pitch = pitch;
+    const v = voiceByURI(voiceURI) || ruVoices()[0];
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  };
+  // новая реплика прерывает старую; в Safari speak() сразу после cancel() может не сработать
+  if (speechSynthesis.speaking || speechSynthesis.pending){
+    speechSynthesis.cancel();
+    setTimeout(run, 120);
+  } else {
+    run();
+  }
 }
 
 /* ---------- персонажи ---------- */
@@ -290,7 +299,7 @@ async function tick(){
   // быстрая проверка: изменилась ли картинка в рамке
   sctx.drawImage(video, sx, sy, sw, sh, 0, 0, 64, 16);
   const d = sctx.getImageData(0, 0, 64, 16).data;
-  if (prevSmall){
+  if (prevSmall && !confirming){
     let diff = 0;
     for (let i = 0; i < d.length; i += 4) diff += Math.abs(d[i] - prevSmall[i]);
     if (diff / (d.length / 4) < 3) return;
@@ -318,12 +327,14 @@ async function tick(){
 
   const {data} = await worker.recognize(work);
   const text = cleanText(data.text || "");
+  $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%)";
 
-  if (cyrCount(text) < 3 || data.confidence < 50){
-    pending = ""; lastText = "";                  // субтитр пропал: следующий читаем заново
+  if (cyrCount(text) < 3 || data.confidence < 40){
+    pending = ""; lastText = ""; confirming = false;   // субтитр пропал: следующий читаем заново
     return;
   }
-  if (sim(text, pending) > 0.9){                  // текст стабилен два кадра подряд
+  if (sim(text, pending) > 0.85){                 // текст стабилен два чтения подряд
+    confirming = false;
     if (sim(text, lastText) < 0.85){
       lastText = text;
       $("outText").textContent = text;
@@ -331,6 +342,7 @@ async function tick(){
     }
   } else {
     pending = text;
+    confirming = true;                            // прочитать ещё раз, не дожидаясь смены картинки
   }
 }
 
@@ -378,7 +390,7 @@ async function stop(){
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (worker){ await worker.terminate(); worker = null; }
   if (wake){ try { await wake.release(); } catch (e) {} wake = null; }
-  prevSmall = null; pending = ""; lastText = "";
+  prevSmall = null; pending = ""; lastText = ""; confirming = false;
   $("toggle").textContent = "Начать";
   $("toggle").classList.remove("stop");
   setStatus("Остановлено.");
