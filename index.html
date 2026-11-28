@@ -276,10 +276,12 @@ $("addName").addEventListener("click", () => {
 $("testDefault").addEventListener("click", () =>
   say("Привет, это проверка голоса.", $("voice").value, +$("pitch").value, +$("rate").value));
 
-const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]{1,15}):\s*(.+)$/;
+const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}):\s*(.+)$/;
+const NAME_ONLY_RE = /^[А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}:\s*$/;
 function speak(text){
+  if (NAME_ONLY_RE.test(text)) return;            // одно имя без реплики не читаем
   const m = text.match(SPEAKER_RE);
-  if (m){
+  if (m && m[1].length <= 30){                    // имя говорящего не озвучивается
     const s = charSettings(m[1]);
     say(m[2], s.voice, s.pitch, s.rate);
   } else {
