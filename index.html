@@ -83,17 +83,26 @@
     <input id="thr" type="range" min="100" max="250" value="180">
     <label><span>Скорость речи</span><span id="rateVal"></span></label>
     <input id="rate" type="range" min="0.8" max="1.6" step="0.05" value="1.1">
-    <label><span>Голос по умолчанию</span></label>
+    <label><span>Нейтральный голос (если пол не определён)</span></label>
     <select id="voice"></select>
     <label><span>Высота голоса</span><span id="pitchVal"></span></label>
     <input id="pitch" type="range" min="0.5" max="1.8" step="0.05" value="1">
     <button class="mini wide" id="testDefault" type="button">Проверить голос</button>
+    <label><span>Мужской голос (для мужских персонажей)</span></label>
+    <select id="voiceM"></select>
+    <label><span>Женский голос (для женских персонажей)</span></label>
+    <select id="voiceF"></select>
+    <div class="addrow">
+      <button class="mini" id="testM" type="button">Проверить мужской</button>
+      <button class="mini" id="testF" type="button">Проверить женский</button>
+    </div>
+    <label class="check"><input id="skipCaps" type="checkbox" checked> Не читать надписи ЗАГЛАВНЫМИ буквами (подсказки игры)</label>
     <label class="check"><input id="invert" type="checkbox" checked> Субтитры светлые (снимите галочку, если они тёмные)</label>
   </div>
 
   <div class="panel">
     <b>Голоса персонажей</b>
-    <p class="hint">Если субтитр начинается с имени и двоеточия, имя появится здесь само. Имена можно добавить и заранее.</p>
+    <p class="hint">Если субтитр начинается с имени и двоеточия, имя появится здесь само. Пол определяется по подписи («местный житель» мужской, «местная жительница» женский), его можно поправить вручную. Имена можно добавить и заранее.</p>
     <div id="chars"></div>
     <div class="addrow">
       <input id="newName" placeholder="Имя персонажа" autocomplete="off">
@@ -128,8 +137,10 @@ function saveDef(){
   try {
     localStorage.setItem(STORE_DEF, JSON.stringify({
       rate:$("rate").value, pitch:$("pitch").value, voice:$("voice").value,
+      voiceM:$("voiceM").value, voiceF:$("voiceF").value,
       top:$("top").value, height:$("height").value, thr:$("thr").value,
-      left:$("left").value, width:$("width").value, source:$("source").value
+      left:$("left").value, width:$("width").value, source:$("source").value,
+      skipCaps:$("skipCaps").checked
     }));
   } catch (e) {}
 }
@@ -163,6 +174,8 @@ function updateUI(){
   const d = loadDef();
   ["rate","pitch","top","height","thr","left","width"].forEach(k => { if (d[k]) $(k).value = d[k]; });
 
+  if (typeof d.skipCaps === "boolean") $("skipCaps").checked = d.skipCaps;
+
   // источник картинки: на телефоне камера, на ноутбуке экран (если браузер это умеет)
   const canScreen = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
   const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
@@ -176,6 +189,9 @@ function updateUI(){
 }
 ["top","height","rate","pitch","thr","left","width"].forEach(id => $(id).addEventListener("input", updateUI));
 $("voice").addEventListener("change", saveDef);
+$("voiceM").addEventListener("change", saveDef);
+$("voiceF").addEventListener("change", saveDef);
+$("skipCaps").addEventListener("change", saveDef);
 function updateLead(){
   $("lead").textContent = $("source").value === "screen"
     ? "Нажмите «Начать» и выберите окно Remote Play. Подгоните жёлтую рамку под субтитры."
@@ -197,21 +213,36 @@ updateUI();
 function ruVoices(){
   return speechSynthesis.getVoices().filter(v => v.lang.toLowerCase().startsWith("ru"));
 }
+const MALE_HINTS = ["юрий", "yuri", "максим", "maxim", "денис", "denis", "дмитри", "dmitri", "руслан", "ruslan", "павел", "pavel", "филипп", "filipp"];
+const FEMALE_HINTS = ["милена", "milena", "катя", "katya", "ирина", "irina", "алена", "alena", "дарья", "dariya", "светлана", "svetlana"];
+function hintedVoice(list, hints){
+  return list.find(v => hints.some(h => v.name.toLowerCase().replace(/ё/g, "е").includes(h))) || null;
+}
+
 function fillVoices(){
   const list = ruVoices();
-  const sel = $("voice"), keep = sel.value;
-  sel.innerHTML = "";
-  list.forEach(v => {
-    const o = document.createElement("option");
-    o.value = v.voiceURI; o.textContent = v.name + (v.localService ? "" : " (онлайн)");
-    sel.appendChild(o);
+  const d = loadDef();
+  const first = list[0] ? list[0].voiceURI : "";
+  const defaults = {                              // если ничего не выбрано, подбираем по именам голосов
+    voice: d.voice || first,
+    voiceM: d.voiceM || (hintedVoice(list, MALE_HINTS) || list[1] || list[0] || {}).voiceURI || "",
+    voiceF: d.voiceF || (hintedVoice(list, FEMALE_HINTS) || list[0] || {}).voiceURI || ""
+  };
+  ["voice", "voiceM", "voiceF"].forEach(id => {
+    const sel = $(id), keep = sel.value;
+    sel.innerHTML = "";
+    list.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v.voiceURI; o.textContent = v.name + (v.localService ? "" : " (онлайн)");
+      sel.appendChild(o);
+    });
+    if (!list.length){
+      const o = document.createElement("option");
+      o.textContent = "Русские голоса не найдены"; sel.appendChild(o);
+    }
+    const want = keep || defaults[id];
+    if (want) sel.value = want;
   });
-  const saved = loadDef().voice;
-  if (keep || saved) sel.value = keep || saved;
-  if (!list.length){
-    const o = document.createElement("option");
-    o.textContent = "Русские голоса не найдены"; sel.appendChild(o);
-  }
   renderChars();
 }
 speechSynthesis.onvoiceschanged = fillVoices;
@@ -259,20 +290,64 @@ function findName(name){                           // допускаем одн�
   return Object.keys(chars).find(k => k.toLowerCase() === low ||
          (low.length >= 4 && lev(k.toLowerCase(), low) <= 1)) || null;
 }
+/* ---------- пол персонажа ---------- */
+const FEM_WORDS = new Set(["женщина", "девушка", "девочка", "девчонка", "девица", "бабушка", "старушка", "старуха", "бабка",
+  "дама", "леди", "госпожа", "миссис", "мисс", "мадам", "сеньора", "сеньорита", "официантка", "продавщица", "барменша",
+  "туристка", "стюардесса", "медсестра", "хозяйка", "соседка", "подруга", "мать", "мама", "дочь", "сестра", "жена",
+  "блондинка", "брюнетка", "красотка", "незнакомка", "прохожая", "жительница", "посетительница", "покупательница",
+  "певица", "актриса", "учительница", "тетя", "тетка", "женский"]);
+const MASC_WORDS = new Set(["мужчина", "парень", "парнишка", "мальчик", "пацан", "дедушка", "дед", "старик", "мужик",
+  "официант", "продавец", "бармен", "турист", "хозяин", "сосед", "друг", "отец", "папа", "сын", "брат", "муж", "охранник",
+  "полицейский", "коп", "таксист", "водитель", "бродяга", "незнакомец", "прохожий", "житель", "качок", "господин",
+  "мистер", "сеньор", "посетитель", "покупатель", "певец", "актер", "учитель", "дядя", "дядька", "бомж", "мужской"]);
+const MALE_NAMES_A = new Set(["никита", "илья", "лука", "фома", "кузьма", "савва", "дима", "миша", "гриша", "вова", "коля",
+  "ваня", "петя", "толя", "костя", "паша", "леша", "андрюха", "серега", "жора"]);
+const AMBIG_NAMES = new Set(["саша", "женя", "валя", "шура", "слава"]);
+
+function guessGender(name){                       // "m", "f" или "" если не уверены
+  const words = name.toLowerCase().replace(/ё/g, "е").split(/[\s\-]+/).filter(Boolean);
+  if (!words.length) return "";
+  for (let i = words.length - 1; i >= 0; i--){    // сначала слова из словаря, с конца
+    if (FEM_WORDS.has(words[i])) return "f";
+    if (MASC_WORDS.has(words[i])) return "m";
+  }
+  const last = words[words.length - 1];
+  if (AMBIG_NAMES.has(last)) return "";
+  if (MALE_NAMES_A.has(last)) return "m";
+  for (const w of words){                         // окончания прилагательных: местная / местный
+    if (/(ая|яя)$/.test(w)) return "f";
+    if (/(ый|ий|ой)$/.test(w)) return "m";
+  }
+  if (/(ница|щица|чица|иня|есса|ша)$/.test(last)) return "f";
+  if (/[бвгджзклмнпрстфхцчшщй]$/.test(last)) return "m";   // оканчивается на согласную: мужское слово
+  if (/[ая]$/.test(last)) return "f";             // Мария, Лусия, Анна
+  return "";
+}
+/* ---------- конец блока пола ---------- */
+
+const PITCH_SETS = {m: [1.0, 0.85, 0.75, 0.9], f: [1.0, 1.15, 1.25, 1.1], "": [1.0]};
 function charSettings(name){
   const key = findName(name) || name;
   if (!chars[key]){
-    const list = ruVoices();
-    const n = Object.keys(chars).length;
-    chars[key] = {
-      voice: list.length ? list[n % list.length].voiceURI : "",
-      pitch: [1.0, 0.8, 1.2, 0.9, 1.1, 0.7][n % 6],
-      rate: +$("rate").value
-    };
+    const g = guessGender(key);
+    const n = Object.values(chars).filter(c => c.gender === g).length;
+    const set = PITCH_SETS[g];
+    chars[key] = {voice: "", gender: g, pitch: set[n % set.length], rate: +$("rate").value};
+    saveChars();
+    renderChars();
+  } else if (chars[key].gender === undefined){    // записи из прошлых версий: голос теперь выбирается по полу
+    chars[key].gender = guessGender(key);
+    chars[key].voice = "";
     saveChars();
     renderChars();
   }
   return chars[key];
+}
+function voiceForChar(s){
+  if (s.voice) return s.voice;                    // голос выбран вручную
+  if (s.gender === "m") return $("voiceM").value;
+  if (s.gender === "f") return $("voiceF").value;
+  return $("voice").value;                        // нейтральный
 }
 
 function el(tag, props = {}, ...kids){
@@ -281,10 +356,19 @@ function el(tag, props = {}, ...kids){
   kids.forEach(k => e.append(k));
   return e;
 }
-function voiceSelect(current, onChange){
+function voiceSelect(current, onChange, autoLabel){
   const sel = el("select");
+  if (autoLabel) sel.append(el("option", {value:"", textContent:autoLabel}));
   ruVoices().forEach(v => sel.append(el("option", {value:v.voiceURI, textContent:v.name})));
-  if (current) sel.value = current;
+  sel.value = current || "";
+  sel.addEventListener("change", () => onChange(sel.value));
+  return sel;
+}
+function genderSelect(current, onChange){
+  const sel = el("select");
+  [["", "Пол не определён (нейтральный голос)"], ["m", "Пол: мужской"], ["f", "Пол: женский"]]
+    .forEach(([v, t]) => sel.append(el("option", {value:v, textContent:t})));
+  sel.value = current || "";
   sel.addEventListener("change", () => onChange(sel.value));
   return sel;
 }
@@ -300,12 +384,13 @@ function renderChars(){
   Object.keys(chars).forEach(name => {
     const s = chars[name];
     const test = el("button", {className:"mini", type:"button", textContent:"Проверить"});
-    test.addEventListener("click", () => say("Привет, это проверка голоса.", s.voice, s.pitch, s.rate));
+    test.addEventListener("click", () => say("Привет, это проверка голоса.", voiceForChar(s), s.pitch, s.rate));
     const del = el("button", {className:"mini", type:"button", textContent:"Удалить"});
     del.addEventListener("click", () => { delete chars[name]; saveChars(); renderChars(); });
     box.append(el("div", {className:"char"},
       el("div", {className:"charHead"}, el("b", {textContent:name}), test, del),
-      voiceSelect(s.voice, v => { s.voice = v; saveChars(); }),
+      genderSelect(s.gender, v => { s.gender = v; saveChars(); }),
+      voiceSelect(s.voice, v => { s.voice = v; saveChars(); }, "Голос по полу (авто)"),
       rangeRow("Высота голоса", 0.5, 1.8, 0.05, s.pitch, v => { s.pitch = v; saveChars(); }),
       rangeRow("Скорость", 0.8, 1.6, 0.05, s.rate, v => { s.rate = v; saveChars(); })
     ));
@@ -317,6 +402,8 @@ $("addName").addEventListener("click", () => {
 });
 $("testDefault").addEventListener("click", () =>
   say("Привет, это проверка голоса.", $("voice").value, +$("pitch").value, +$("rate").value));
+$("testM").addEventListener("click", () => say("Привет, это мужской голос.", $("voiceM").value, 1, +$("rate").value));
+$("testF").addEventListener("click", () => say("Привет, это женский голос.", $("voiceF").value, 1, +$("rate").value));
 
 /* очередь: реплики не обрывают друг друга, лишние старые отбрасываются */
 function enqueue(line, voiceURI, pitch, rate){
@@ -361,7 +448,7 @@ function speak(text){
   const m = text.match(SPEAKER_RE);
   if (m && m[1].length <= 30){                    // имя говорящего не озвучивается
     const s = charSettings(m[1]);
-    enqueue(m[2], s.voice, s.pitch, s.rate);
+    enqueue(m[2], voiceForChar(s), s.pitch, s.rate);
   } else {
     enqueue(text, $("voice").value, +$("pitch").value, +$("rate").value);
   }
@@ -450,6 +537,11 @@ async function tick(){
   const text = cleanText(data.text || "");
   $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%)";
 
+  // подсказки игры («МАХИ ГИРЕЙ (24 КГ)») набраны заглавными, обычные субтитры нет
+  if ($("skipCaps").checked && cyrCount(text) >= 3 && !/[а-яёa-z]/.test(text)){
+    $("raw").textContent += " - похоже на подсказку игры, пропускаю";
+    return;
+  }
   if (cyrCount(text) < 3 || data.confidence < 50){
     // одно неудачное чтение не считаем исчезновением субтитра: нужно три подряд
     if (++misses >= 3){ pending = ""; lastText = ""; confirming = false; }
