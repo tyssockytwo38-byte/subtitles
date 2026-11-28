@@ -114,7 +114,8 @@ const cctx = cropCv.getContext("2d", {willReadFrequently:true});
 
 let worker = null, stream = null, wake = null;
 let running = false;
-let prevSmall = null, pending = "", lastText = "", confirming = false, lastOcrAt = 0;
+let prevSmall = null, pending = "", lastText = "", confirming = false, lastOcrAt = 0, misses = 0;
+const recent = [];                                // недавно озвученные реплики
 const speakQ = [];
 let speakBusy = false;
 const chars = loadChars();
@@ -388,6 +389,15 @@ function cleanText(t){
           .replace(/(^|\s)[:;.\-—]+(?=\s|$)/g, " ")       // одинокие знаки от пятен на картинке
           .replace(/\s+/g, " ").trim();
 }
+function spokenRecently(text){                    // та же реплика уже звучала в последние 8 секунд
+  const now = performance.now();
+  while (recent.length && now - recent[0].t > 8000) recent.shift();
+  return recent.some(r => sim(r.text, text) >= 0.8);
+}
+function remember(text){
+  recent.push({text, t: performance.now()});
+  if (recent.length > 8) recent.shift();
+}
 function cyrCount(t){ return (t.match(/[\u0410-\u044F\u0401\u0451]/g) || []).length; }
 
 function prepareCrop(){
@@ -441,17 +451,23 @@ async function tick(){
   $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%)";
 
   if (cyrCount(text) < 3 || data.confidence < 50){
-    pending = ""; lastText = ""; confirming = false;   // субтитр пропал: следующий читаем заново
+    // одно неудачное чтение не считаем исчезновением субтитра: нужно три подряд
+    if (++misses >= 3){ pending = ""; lastText = ""; confirming = false; }
     return;
   }
+  misses = 0;
   const confirmed = sim(text, pending) > 0.85;    // тот же текст два чтения подряд
   if (confirmed || data.confidence >= 85){        // очень уверенное чтение озвучиваем сразу
     confirming = false;
     pending = text;
-    if (sim(text, lastText) < 0.85){
+    if (sim(text, lastText) < 0.8 && !spokenRecently(text)){
+      // если к уже озвученной реплике дописалась вторая строка, читаем только новое
+      const ext = lastText.length >= 8 && text.toLowerCase().startsWith(lastText.toLowerCase());
+      const toSay = ext ? text.slice(lastText.length).trim() : text;
       lastText = text;
+      remember(text);
       $("outText").textContent = text;
-      speak(text);
+      if (toSay.length >= 2) speak(toSay);
     }
   } else {
     pending = text;
@@ -517,7 +533,7 @@ async function stop(){
   $("source").disabled = false;
   if (worker){ await worker.terminate(); worker = null; }
   if (wake){ try { await wake.release(); } catch (e) {} wake = null; }
-  prevSmall = null; pending = ""; lastText = ""; confirming = false;
+  prevSmall = null; pending = ""; lastText = ""; confirming = false; misses = 0; recent.length = 0;
   $("toggle").textContent = "Начать";
   $("toggle").classList.remove("stop");
   setStatus("Остановлено.");
