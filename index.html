@@ -505,16 +505,43 @@ function pump(){
 
 const SPEAKER_RE = /^([А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}):\s*(.+)$/;
 const NAME_ONLY_RE = /^[А-ЯЁA-Z][А-Яа-яЁёA-Za-z\-]*(?: [А-Яа-яЁёA-Za-z\-]+){0,2}:\s*$/;
-function speak(text){
-  if (NAME_ONLY_RE.test(text)) return;             // одно имя без реплики не читаем
-  const m = text.match(SPEAKER_RE);
+/* подпись говорящего ищем перед первым двоеточием; мусор распознавания вроде «Вы» или «Е» перед именем отбрасываем */
+function parseSpeaker(text){
+  const i = text.indexOf(":");
+  if (i < 2 || i > 40) return null;
+  const words = text.slice(0, i).split(/\s+/)
+    .map(w => w.replace(/[^А-Яа-яЁёA-Za-z\-]/g, "")).filter(w => w.length > 2).slice(-3);
+  if (!words.length || !/^[А-ЯЁA-Z]/.test(words[0])) return null;
+  const line = text.slice(i + 1).trim();
+  return line.length >= 2 ? {name: words.join(" "), line} : null;
+}
+/* одна и та же фраза, прочитанная с мусором по краям, не должна озвучиваться повторно */
+const spoken = [];
+function alreadySpoken(line){
+  const norm = x => x.toLowerCase().replace(/ё/g, "е").replace(/[^а-яa-z0-9]/g, "");
+  const k = norm(line), now = performance.now();
+  while (spoken.length && now - spoken[0].t > 12000) spoken.shift();
+  const dup = spoken.some(r => r.k === k ||
+    (k.length >= 10 && r.k.length >= 10 && (r.k.includes(k) || k.includes(r.k))) || sim(r.k, k) >= 0.75);
+  if (!dup){ spoken.push({t: now, k}); if (spoken.length > 12) spoken.shift(); }
+  return dup;
+}
+let lastSpeakerVoice = "";
+function speak(text, cont){
+  if (/:\s*$/.test(text) && text.length < 40) return;     // одна подпись без реплики
+  const sp = parseSpeaker(text);
   let voice = $("voice").value, line = text;
-  if (m && m[1].length <= 30){                     // имя говорящего не озвучивается
-    line = m[2];
-    voice = voiceForLabel(m[1]);
+  if (sp){
+    line = sp.line;
+    voice = voiceForLabel(sp.name);
+    lastSpeakerVoice = voice;
+  } else if (cont && lastSpeakerVoice){                   // вторая строка той же реплики: тот же голос
+    voice = lastSpeakerVoice;
   }
   line = speechText(line);
-  if (line.length >= 2) enqueue(line, voice, +$("pitch").value, +$("rate").value);
+  if (line.length < 2) return;
+  if (alreadySpoken(line)){ logEvent("пропуск: уже озвучено", line); return; }
+  enqueue(line, voice, +$("pitch").value, +$("rate").value);
 }
 
 /* ---------- вспомогательное ---------- */
@@ -657,7 +684,7 @@ async function tick(){
       lastText = text;
       remember(text);
       $("outText").textContent = text;
-      if (toSay.length >= 2) speak(toSay);
+      if (toSay.length >= 2) speak(toSay, ext);
     } else {
       logEvent("пропуск: повтор", text);
     }
@@ -728,7 +755,7 @@ async function stop(){
   $("source").disabled = false;
   if (worker){ await worker.terminate(); worker = null; }
   if (wake){ try { await wake.release(); } catch (e) {} wake = null; }
-  prevSmall = null; pending = ""; lastText = ""; confirming = false; misses = 0; recent.length = 0;
+  prevSmall = null; pending = ""; lastText = ""; confirming = false; misses = 0; recent.length = 0; spoken.length = 0; lastSpeakerVoice = "";
   $("toggle").textContent = "Начать";
   $("toggle").classList.remove("stop");
   setStatus("Остановлено.");
