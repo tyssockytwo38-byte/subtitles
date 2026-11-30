@@ -245,8 +245,14 @@ function fillVoices(){
       const o = document.createElement("option");
       o.textContent = "Русские голоса не найдены"; sel.appendChild(o);
     }
-    const want = keep || defaults[id];
+    let want = keep || defaults[id];
+    if (!list.some(v => v.voiceURI === want)){      // сохранённого голоса больше нет: берём подходящий, пустым список не оставляем
+      const pick = id === "voiceM" ? (hintedVoice(list, MALE_HINTS) || list[1] || list[0])
+                 : id === "voiceF" ? (hintedVoice(list, FEMALE_HINTS) || list[0]) : list[0];
+      want = pick ? pick.voiceURI : "";
+    }
     if (want) sel.value = want;
+    if (list.length && sel.selectedIndex < 0) sel.selectedIndex = 0;
   });
   renderChars();
 }
@@ -642,23 +648,33 @@ async function tick(){
   const img = cctx.getImageData(0, 0, cw, ch);
   const px = img.data;
   const thr = +$("thr").value, light = $("invert").checked;
+  let onCount = 0;
   for (let i = 0; i < px.length; i += 4){
     const on = light
       ? Math.min(px[i], px[i+1], px[i+2]) > thr         // белый текст: все каналы яркие
       : Math.max(px[i], px[i+1], px[i+2]) < 255 - thr;  // тёмный текст
+    if (on) onCount++;
     px[i] = px[i+1] = px[i+2] = on ? 0 : 255;
     px[i+3] = 255;
   }
+  const onRatio = onCount / (px.length / 4);
   const PAD = 24;                                        // белые поля вокруг текста помогают распознаванию
   work.width = cw + PAD * 2; work.height = ch + PAD * 2;
   wctx.fillStyle = "#fff";
   wctx.fillRect(0, 0, work.width, work.height);
   wctx.putImageData(img, PAD, PAD);
   work.hidden = false;
+  if (onRatio < 0.004 || onRatio > 0.3){          // в рамке нет текста или там сцена: тяжёлое распознавание не запускаем
+    $("raw").textContent = "Видит: нет похожего на субтитры (светлых точек " + (onRatio * 100).toFixed(1) + "%)";
+    if (++misses >= 3){ pending = ""; lastText = ""; confirming = false; }
+    return;
+  }
 
+  const t0 = performance.now();
   const {data} = await worker.recognize(work);
+  const ocrMs = Math.round(performance.now() - t0);
   const text = cleanText(data.text || "");
-  $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%)";
+  $("raw").textContent = "Видит: " + (text || "ничего") + " (" + Math.round(data.confidence) + "%, " + ocrMs + " мс)";
 
   // подсказки игры («МАХИ ГИРЕЙ (24 КГ)») набраны заглавными, обычные субтитры нет
   if ($("skipCaps").checked && cyrCount(text) >= 3 && !/[а-яёa-z]/.test(text)){
@@ -697,7 +713,7 @@ async function tick(){
 async function loop(){
   while (running){
     try { await tick(); } catch (e) { console.error(e); }
-    await sleep(60);
+    await sleep(150);
   }
 }
 
